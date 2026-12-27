@@ -135,6 +135,8 @@ def test_list_media():
 
 def clean():
     """Make a clean copy of the collection before each test"""
+    # Windows cannot unlink the WAL while a collection still holds it open.
+    backend.close_all()
     files = (
         "collection.bak",
         "collection.bak-shm",
@@ -155,7 +157,6 @@ def clean():
                 assert child.is_file()
                 child.unlink()
     shutil.copy(ANKI_REF, ANKI_PATH / "User 1" / "collection.anki2")
-    backend.close_all()
 
 
 @fixture(autouse=True)

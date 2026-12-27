@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, TypedDict, Union
 
@@ -72,18 +74,38 @@ class GoodNoteTypeDict(TypedDict):
     req: List[Any]
 
 
+def _collection_path(user_name: str, anki_path: Path) -> Path:
+    # Anki stores an absolute path, which close_collection uses as the cache key.
+    return (anki_path / user_name / "collection.anki2").resolve()
+
+
 def get_collection(
     user_name: str, anki_path: Path = config.ANKI_PATH
 ) -> collection.Collection:
     """Get a user's collection"""
     global OPEN_COLLS
-    anki_path = anki_path / user_name / "collection.anki2"
+    anki_path = _collection_path(user_name, anki_path)
     if anki_path in OPEN_COLLS:
         return OPEN_COLLS[anki_path]
     else:
         coll = collection.Collection(str(anki_path))
         OPEN_COLLS[anki_path] = coll
         return coll
+
+
+@contextmanager
+def managed_collection(
+    user_name: str, anki_path: Path = config.ANKI_PATH
+) -> Iterator[collection.Collection]:
+    """Close a collection on exit only if this context opened it."""
+    path = _collection_path(user_name, anki_path)
+    already_open = path in OPEN_COLLS
+    coll = get_collection(user_name, anki_path)
+    try:
+        yield coll
+    finally:
+        if not already_open and OPEN_COLLS.get(path) is coll:
+            close_collection(coll)
 
 
 def close_collection(coll: collection.Collection):
