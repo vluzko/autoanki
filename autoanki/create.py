@@ -87,9 +87,8 @@ def get_note_type(
     anki_path: Path = config.ANKI_PATH,
 ) -> backend.GoodNoteTypeDict:
     """Get a note type by name."""
-    collection = backend.get_collection(user_name, anki_path=anki_path)
-    note_type = backend.get_note_type(collection, note_type_name)
-    return note_type
+    with backend.managed_collection(user_name, anki_path) as collection:
+        return backend.get_note_type(collection, note_type_name)
 
 
 def create_note_type(
@@ -100,14 +99,13 @@ def create_note_type(
     exists_ok: bool = True,
 ):
     """Create a new note with the given fields."""
-    collection = backend.get_collection(user_name, anki_path=anki_path)
-    if backend.has_note_type(collection, name):
-        if exists_ok:
-            return backend.get_note_type(collection, name)
-        else:
+    with backend.managed_collection(user_name, anki_path) as collection:
+        if backend.has_note_type(collection, name):
+            if exists_ok:
+                return backend.get_note_type(collection, name)
             raise ValueError
-    # res = backend.new_note_type(collection, name, fields)
-    raise NotImplementedError
+        # res = backend.new_note_type(collection, name, fields)
+        raise NotImplementedError
 
 
 def create_card_type(name: str, note_type: str, front: str, back: str):
